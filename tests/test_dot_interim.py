@@ -88,3 +88,33 @@ def test_interim_renders_through_mkdocs(root, tmp_path):
     html = (site / 'index.html').read_text()
     assert 'edition is incomplete' in html and 'AI oversight study 1' in html
     assert 'AI oversight study 2' not in html
+
+
+def test_continuation_only_retries_open_work_and_respects_backoff(root):
+    from safety_digest import dot_continuation as continuation
+
+    b, r = fixture(root)
+    b['collection']['checkpoint_binding'] = {'anchor': ANCHOR.isoformat()}
+    b = dot.seal({k: v for k, v in b.items() if k != 'bundle_sha256'})
+    r['bundle_sha256'] = b['bundle_sha256']
+    retry = ANCHOR + timedelta(hours=3)
+    cp = {'schema_version': 1, 'binding': b['collection']['checkpoint_binding'], 'parts': {
+        'arxiv': {'complete': True},
+        'hn': {'complete': False, 'retry_at': retry.isoformat(), 'events': [{'kind': 'deferred'}]},
+    }}
+    cp['sha256'] = dot.digest(cp)
+    work = continuation.plan(b, r, cp, now=ANCHOR.isoformat())
+    assert work['collection_due'] == ['lab:official']
+    assert work['collection_deferred'] == {'hn': retry.isoformat()}
+    assert work['editorial_due'] == [paper(2).dedupe_key]
+    assert work['collection_blocked'] == {}
+    assert continuation.reserve_retry(3, now=ANCHOR.isoformat(), service_retry_at=retry.isoformat()) == {
+        'attempts': 4, 'next_retry_at': retry.isoformat(),
+    }
+    cp['parts']['hn']['events'] = [{'kind': 'terminal_failure', 'exception_type': 'PermissionError'}]
+    with pytest.raises(dot.Invalid, match='hash'):
+        continuation.plan(b, r, cp, now=ANCHOR.isoformat())
+    cp['sha256'] = dot.digest({k: v for k, v in cp.items() if k != 'sha256'})
+    work = continuation.plan(b, r, cp, now=ANCHOR.isoformat())
+    assert list(work['collection_blocked']) == ['hn']
+    assert work['collection_due'] == ['lab:official']

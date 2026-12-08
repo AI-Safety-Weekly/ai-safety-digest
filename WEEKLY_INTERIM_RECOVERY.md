@@ -1,0 +1,43 @@
+# Weekly interim publication and recovery
+
+This branch implements an artifact- and result-validated **preview**, not a live
+deployment. The final gate still rejects missing primary sources and unresolved
+decisions. The existing October bulletin is kept intact.
+
+## Release contract
+
+- Every Sunday publishes either a verified final edition or a clearly marked
+  interim at the same stable per-week URL. An interim can be a status page if
+  nothing is yet verified; it must never list an unreviewed work. Missing
+  sources and unresolved candidates are separate counts.
+- The homepage should link the current interim above the latest complete edition.
+  A late correction to an older week updates its URL and archive entry without
+  displacing the current issue. Full-edition state and last-seen data do not
+  advance on an interim.
+- An unfinished week needs its own durable continuation fence and next retry time,
+  separate from the new Sunday's ownership. A scheduled coordinator should claim
+  eligible continuations through CAS, resume failed/missing checkpoint parts
+  only, and preserve completed decisions whose input and required evidence
+  remain unchanged. Honor Retry-After and bounded exponential backoff. For a
+  permanent denial or integrity error, freeze that operation and hand off
+  diagnosis with exact IDs; never churn requests or silently drop a source.
+- Retain the original UTC anchor and seven-day window across retries. Do not
+  reuse artifacts past expiration or silently extend a terminal legacy lease.
+  Bind continuation to verified immutable public data and receipts; ensure a
+  newer week's state cannot be overwritten by older work.
+- Serialize Pages writes using the existing publication concurrency group,
+  compare-and-swap the exact branch and publish an expected receipt that binds
+  live homepage, edition and coverage file hashes. Verify output after each
+  deploy. A failed Pages step retries only that same eligible deployment.
+- The monitor hands new actionable failures to Dot for diagnosis; a matching
+  live receipt or a concrete blocker closes the diagnostic loop. Alerts should
+  distinguish source, review, build and deploy problems and deduplicate repeats.
+
+## Remaining integration before production
+
+Implement and test the persisted per-week continuation fence, artifact lifetime
+strategy, and same-URL promotion, and connect the interim builder to the hosted
+artifact/request checks and live receipt verification. Exercise one scenario
+with an incomplete source, an editorial stall, a same-job deployment retry, and
+overlapping weeks before activating. Do not merge a preview as if it implemented
+the scheduler or production deployment.

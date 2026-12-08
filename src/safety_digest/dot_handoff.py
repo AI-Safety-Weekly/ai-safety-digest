@@ -539,7 +539,7 @@ def listed(c):
     return c['relevance'] in {'high', 'medium'} or c['breakthrough'] or c['capability']
 
 
-def validate_results(bundle, results, *, final=False):
+def validate_results(bundle, results, *, final=False, require_listed_proofs=False):
     keys(results, {'schema_version', 'bundle_sha256', 'decisions', 'summaries'}, 'results')
     if type(results['schema_version']) is not int or results['schema_version'] != VERSION:
         raise Invalid('unsupported results version')
@@ -591,7 +591,7 @@ def validate_results(bundle, results, *, final=False):
             read_body |= e['source'] == 'full_text'
         if listed(c) and not substantive:
             raise Invalid('listed decision requires substantive frozen evidence')
-        if final and listed(c):
+        if (final or require_listed_proofs) and listed(c):
             if 'source_contract' in bundle['collection']:
                 from . import source_contract
                 source_contract.validate_listed(bundle, ident)

@@ -78,16 +78,27 @@ def test_status_only_has_no_fake_picks(root):
 def test_interim_renders_through_mkdocs(root, tmp_path):
     import subprocess
     import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from dot_interim_receipt import prepare, verify
 
     b, r = fixture(root)
-    page = root / 'docs' / 'index.md'
-    page.write_text(dot_interim.render(dot_interim.prepare(b, r)))
+    interim = dot_interim.prepare(b, r)
+    edition = interim['edition']
+    home = root / 'docs' / 'index.md'
+    home.write_text('# Current edition\n')
+    (root / 'docs' / f'digest-{edition}.md').write_text(dot_interim.render(interim))
+    dot.write_json(root / 'docs' / f'interim-coverage-{edition}.json', interim)
     site = tmp_path / 'site'
     subprocess.run([sys.executable, '-m', 'mkdocs', 'build', '--strict', '--site-dir', str(site)],
                    cwd=root, check=True, capture_output=True)
-    html = (site / 'index.html').read_text()
+    html = (site / f'digest-{edition}' / 'index.html').read_text()
     assert 'edition is incomplete' in html and 'AI oversight study 1' in html
     assert 'AI oversight study 2' not in html
+    receipt = prepare(site, edition=edition, content_commit='1' * 40, request_id='interim-test',
+                      bundle_sha256=b['bundle_sha256'], results_sha256=dot.digest(r))
+    assert verify(edition, expected=receipt, fetch=lambda p: (site / p).read_bytes()) == receipt
 
 
 def test_continuation_only_retries_open_work_and_respects_backoff(root):

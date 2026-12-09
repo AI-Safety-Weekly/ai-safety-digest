@@ -33,6 +33,18 @@ decisions. The existing October bulletin is kept intact.
   live receipt or a concrete blocker closes the diagnostic loop. Alerts should
   distinguish source, review, build and deploy problems and deduplicate repeats.
 
+## Draft evidence checks
+
+`scripts/dot_interim_receipt.py` prepares a separately typed interim receipt
+and compares served homepage, edition, and coverage bytes to the independently
+obtained expected receipt for the exact committed content. The interim receipt
+binds the frozen bundle and reviewed results separately from the content commit.
+It does not overwrite the final receipt or allow a final to be acknowledged.
+If updating the homepage for a current interim, the live monitor must verify
+the active interim deployment receipt; the older final receipt is historical
+evidence for that earlier snapshot, not proof about the changed homepage.
+Updating an older edition must leave the newer homepage untouched.
+
 ## Remaining integration before production
 
 Implement and test the persisted per-week continuation fence, artifact lifetime

@@ -53,3 +53,20 @@ artifact/request checks and live receipt verification. Exercise one scenario
 with an incomplete source, an editorial stall, a same-job deployment retry, and
 overlapping weeks before activating. Do not merge a preview as if it implemented
 the scheduler or production deployment.
+
+### Shadow retry ledger (no scheduler or writer)
+
+`dot_retry_ledger` adds separately serializable per-week retry transitions.
+The planner revalidates the frozen bundle and checkpoint for each reservation.
+The stored intent fixes the exact base tree lineage, input hashes, source, and
+revision; the attempt backoff is included in the same row. Tests cover recovery
+before request creation, delayed run visibility, and W40/W41 identity isolation.
+
+The future coordinator must CAS the reservation, then commit the immutable
+request with its fenced intent and bind only the observed request commit. On uncertain sends it must
+find the existing request in Git history before trying another operation. A
+different commit cannot replace an already bound request. Clear the reservation
+only on exact terminal evidence fetched by the coordinator (rather than a user-
+provided outcome). The terminal record is not a source-completion claim. This
+does not yet exercise actual GitHub CAS, source dispatch, archival retention,
+same-URL promotion, or Pages recovery.

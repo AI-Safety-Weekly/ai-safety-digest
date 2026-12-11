@@ -39,6 +39,24 @@ def request(root, path):
 
 
 def site_build(stage, site, root=None):
+    import shutil
+    import tempfile
+    import dot_weekly_interims as weekly
+    inputs = weekly.load(root) if root is not None else {}
+    if inputs:
+        # The final commit must not accidentally include preview overlay pages.
+        # Assemble into a separate directory and discard it after rendering.
+        with tempfile.TemporaryDirectory(prefix='dot-final-render-') as name:
+            snapshot = Path(name)
+            shutil.copytree(stage/'docs', snapshot/'docs')
+            shutil.copyfile(stage/'mkdocs.yml', snapshot/'mkdocs.yml')
+            _site_build(snapshot, site, root, inputs)
+    else:
+        _site_build(stage, site, root, {})
+
+
+def _site_build(stage, site, root, inputs):
+    import dot_weekly_interims as weekly
     import importlib.util
     spec = importlib.util.spec_from_file_location('interim_site', Path(__file__).with_name('interim_site.py'))
     helper = importlib.util.module_from_spec(spec)
@@ -48,12 +66,14 @@ def site_build(stage, site, root=None):
     try:
         if root is not None:
             helper.assemble(stage, root)
+        visible, current = weekly.assemble(stage, inputs)
         subprocess.run([sys.executable,'-m','mkdocs','build','--strict','--config-file',
                         str(config),'--site-dir',str(site)],check=True)
         if root is not None:
             helper.finish_site(site, root)
         from safety_digest import source_contract
         source_contract.finish_site(site, stage)
+        weekly.finish(site, visible, current)
     finally:
         config.write_bytes(original)
 

@@ -185,11 +185,14 @@ def build(root, site):
         shutil.copytree(root/'docs', stage/'docs', ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo'))
         shutil.copyfile(root/'mkdocs.yml', stage/'mkdocs.yml')
         assemble(stage, root)
+        import dot_weekly_interims as weekly
+        visible, current = weekly.assemble(stage, weekly.load(root))
         subprocess.run([sys.executable,'-m','mkdocs','build','--strict','--config-file',
                         str(stage/'mkdocs.yml'),'--site-dir',str(site)],check=True)
         finish_site(site, root)
         from safety_digest import source_contract
         source_contract.finish_site(site, stage)
+        weekly.finish(site, visible, current)
         entries = load(root)
         metadata = {'schema_version':1,'status':('complete_with_interim_archive' if has_replacement_edition(root/'docs') else 'interim') if entries else 'ordinary_build',
                     'source_commit':os.environ.get('GITHUB_SHA') or subprocess.check_output(

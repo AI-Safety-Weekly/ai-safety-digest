@@ -1,0 +1,109 @@
+# Weekly interim publication and recovery
+
+This branch implements an artifact- and result-validated **preview**, not a live
+deployment. The final gate still rejects missing primary sources and unresolved
+decisions. The existing October bulletin is kept intact.
+
+## Release contract
+
+- Every Sunday publishes either a verified final edition or a clearly marked
+  interim at the same stable per-week URL. An interim can be a status page if
+  nothing is yet verified; it must never list an unreviewed work. Missing
+  sources and unresolved candidates are separate counts.
+- The homepage should link the current interim above the latest complete edition.
+  A late correction to an older week updates its URL and archive entry without
+  displacing the current issue. Full-edition state and last-seen data do not
+  advance on an interim.
+- An unfinished week needs its own durable continuation fence and next retry time,
+  separate from the new Sunday's ownership. A scheduled coordinator should claim
+  eligible continuations through CAS, resume failed/missing checkpoint parts
+  only, and preserve completed decisions whose input and required evidence
+  remain unchanged. Honor Retry-After and bounded exponential backoff. For a
+  permanent denial or integrity error, freeze that operation and hand off
+  diagnosis with exact IDs; never churn requests or silently drop a source.
+- Retain the original UTC anchor and seven-day window across retries. Do not
+  reuse artifacts past expiration or silently extend a terminal legacy lease.
+  Bind continuation to verified immutable public data and receipts; ensure a
+  newer week's state cannot be overwritten by older work.
+- Serialize Pages writes using the existing publication concurrency group,
+  compare-and-swap the exact branch and publish an expected receipt that binds
+  live homepage, edition and coverage file hashes. Verify output after each
+  deploy. A failed Pages step retries only that same eligible deployment.
+- The monitor hands new actionable failures to Dot for diagnosis; a matching
+  live receipt or a concrete blocker closes the diagnostic loop. Alerts should
+  distinguish source, review, build and deploy problems and deduplicate repeats.
+
+## Draft evidence checks
+
+`scripts/dot_interim_receipt.py` prepares a separately typed interim receipt
+and compares served homepage, edition, coverage, and interim archive bytes to the independently
+obtained expected receipt for the exact committed content. The interim receipt
+binds the frozen bundle and reviewed results separately from the content commit.
+It does not overwrite the final receipt or allow a final to be acknowledged.
+If updating the homepage for a current interim, the live monitor must verify
+the active interim deployment receipt; the older final receipt is historical
+evidence for that earlier snapshot, not proof about the changed homepage.
+The receipt checks the archive points to the stable edition URL. For an older
+edition, it requires an independently verified hash of the current homepage and
+rejects changed homepage bytes. This is a draft build/receipt check, not a live
+writer or authorization to retry a deployment.
+
+## Remaining integration before production
+
+Implement and test the persisted per-week continuation fence, artifact lifetime
+strategy, and same-URL promotion, and connect the interim builder to the hosted
+artifact/request checks and live receipt verification. Exercise one scenario
+with an incomplete source, an editorial stall, a same-job deployment retry, and
+overlapping weeks before activating. Do not merge a preview as if it implemented
+the scheduler or production deployment.
+
+### Shadow retry ledger (no scheduler or writer)
+
+`dot_retry_ledger` adds separately serializable per-week retry transitions.
+The planner revalidates the frozen bundle and checkpoint for each reservation.
+The stored intent fixes the exact base tree lineage, input hashes, source, and
+revision; the attempt backoff is included in the same row. Tests cover recovery
+before request creation, delayed run visibility, and W40/W41 identity isolation.
+
+The future coordinator must CAS the reservation, then commit the immutable
+request with its fenced intent and bind only the observed request commit. On uncertain sends it must
+find the existing request in Git history before trying another operation. A
+different commit cannot replace an already bound request. Clear the reservation
+only on exact terminal evidence fetched by the coordinator (rather than a user-
+provided outcome). The terminal record is not a source-completion claim. This
+does not yet exercise actual GitHub CAS, source dispatch, archival retention,
+same-URL promotion, or Pages recovery.
+
+### Editorial-only continuation (shadow transition)
+
+A completed collection has no source requests to retry. The separate editorial
+transition binds a bounded set of unresolved IDs to the exact bundle, source
+checkpoint, decision set and revision. It only accepts a hash-verified
+immutable shard, preserves every earlier reviewed decision, and runs the same
+frozen input and listing evidence validators. It does not dispatch collection,
+move ownership, or publish. The coordinator still has to persist the fence and
+commit its acknowledgment through CAS, then run the hosted acceptance scenario.
+
+### Hosted W49 rehearsal (read-only)
+
+The repair-branch-only workflow downloads the exact successful frozen W49
+Actions archive, checks its ID and ZIP digest, binds the source receipt to the
+archived request, reconstructs the saved editorial advance, and runs a strict
+site build. It uploads that site and its rehearsal hashes as a nonpublication
+artifact. It has no Pages permission and changes no ownership, branch, website,
+or seen state. This exercises the validation leg, not deployment or ongoing
+continuation. The frozen W49 rehearsal is intentionally dated; a production
+coordinator must derive these inputs from each week's durable state.
+
+### Existing Pages path
+
+The existing design publisher, serialized with final publication, can now
+validate a new archived weekly overlay against the original successful
+GitHub source run, its archive bytes, and the exact frozen result manifest.
+It builds, deploys and verifies an interim receipt alongside the unchanged
+last-full-edition evidence. An older overlay must preserve the independently
+read newer homepage. A final build retains other interims and renders the
+final document in preference to an interim at the same route. The overlay
+staging is separate from the final publisher's committed docs and seen state.
+The first overlay is the Dec. 6 reviewed-only interim (nine verified picks).
+This does not itself schedule collection or editorial continuation.

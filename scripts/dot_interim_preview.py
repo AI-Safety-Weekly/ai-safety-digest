@@ -1,5 +1,6 @@
 """Build a read-only interim preview from an independently verified hosted artifact."""
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import interim_site
 from safety_digest import dot_handoff as dot, dot_interim, dot_transport as transport
+from safety_digest import source_contract
 
 
 def build(root, artifact, ref, results_ref, site):
@@ -40,9 +42,9 @@ def build(root, artifact, ref, results_ref, site):
         subprocess.run([sys.executable, '-m', 'mkdocs', 'build', '--strict', '--config-file',
                         str(cfg), '--site-dir', str(site)], check=True)
         interim_site.finish_site(site, root)
+        source_contract.finish_site(site, stage)
         home = site / 'index.html'
         rendered = home.read_text(encoding='utf-8')
-        import re
         updated, count = re.subn(
             r'(<article\b[^>]*>)',
             lambda match: match[0] + '<aside class="admonition warning"><p>'

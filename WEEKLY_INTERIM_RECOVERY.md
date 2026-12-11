@@ -73,3 +73,13 @@ only on exact terminal evidence fetched by the coordinator (rather than a user-
 provided outcome). The terminal record is not a source-completion claim. This
 does not yet exercise actual GitHub CAS, source dispatch, archival retention,
 same-URL promotion, or Pages recovery.
+
+### Editorial-only continuation (shadow transition)
+
+A completed collection has no source requests to retry. The separate editorial
+transition binds a bounded set of unresolved IDs to the exact bundle, source
+checkpoint, decision set and revision. It only accepts a hash-verified
+immutable shard, preserves every earlier reviewed decision, and runs the same
+frozen input and listing evidence validators. It does not dispatch collection,
+move ownership, or publish. The coordinator still has to persist the fence and
+commit its acknowledgment through CAS, then run the hosted acceptance scenario.

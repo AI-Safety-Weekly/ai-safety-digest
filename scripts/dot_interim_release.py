@@ -110,6 +110,12 @@ if __name__ == '__main__':
         check_served(args.receipts, json.loads(args.required))
     else:
         edits = changed(root,args.base)
+        if edits:
+            # No interim can displace or interfere with an exact active request.
+            from safety_digest import dot_edition
+            owner = dot_edition.validate(dot.read_json(root / dot_edition.PATH))
+            if owner['pending'] is not None:
+                raise dot.Invalid('reconcile the active weekly request before deploying an interim')
         if args.mode == 'validate':
             entries = weekly.load(root)
             for e in edits:

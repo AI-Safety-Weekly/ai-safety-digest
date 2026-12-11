@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 
 import dot_interim_preview
-from safety_digest import dot_editorial_retry as editorial, dot_handoff as dot, dot_transport as transport
+from safety_digest import dot_continuation, dot_editorial_retry as editorial, dot_handoff as dot, dot_transport as transport
 
 REPO = 'AI-Safety-Weekly/ai-safety-digest'
 
@@ -58,7 +58,7 @@ def extract_checked(archive, expected_hash, out):
             dest.write_bytes(z.read(entry))
 
 
-def rehearse(root, source, run, listing, archive, site):
+def rehearse(root, source, run, listing, archive, site, *, projection=None):
     verify_run(run, listing, source)
     checkpoint_path = 'checkpoints/collection-checkpoint.json'
     request_path = source['request_path']
@@ -68,7 +68,6 @@ def rehearse(root, source, run, listing, archive, site):
     request = dot.read_json(root / request_path)
     raw_request = subprocess.check_output(['git', '-C', str(root), 'show', f'{commit}:{request_path}'])
     require(raw_request == (root / request_path).read_bytes(), 'immutable request bytes changed')
-    result_check = dot.read_json(transport.input_file(root, source['rehearsal']))
     with tempfile.TemporaryDirectory(prefix='interim-rehearsal-') as scratch:
         data = Path(scratch)
         extract_checked(archive, source['archive_sha256'], data)
@@ -82,19 +81,29 @@ def rehearse(root, source, run, listing, archive, site):
             and receipt.get('artifact_run_id') == source['bundle']['artifact_run_id'],
             'artifact does not prove the exact source request or candidate set')
         checkpoint = dot.read_json(data / checkpoint_path)
-        prior = transport.load_results(root, result_check['base_results'])
-        advanced = transport.load_results(root, result_check['next_results'])
-        shard = transport.input_file(root, source['reviewed_shard'])
-        intent = result_check['reservation']['intent']
-        rebuilt, counts = editorial.finish(
-            result_check['reservation'], bundle, prior, checkpoint, dot.read_json(shard),
-            edition=intent['edition'], revision=intent['revision'], now=source['at'],
-            readback_sha256=dot.bytehash(shard.read_bytes()))
-        require(rebuilt == advanced and counts == result_check['counts'],
-                'reconciled editorial result does not match the durable manifest')
-        bulletin = dot_interim_preview.build(root, data, source['bundle'],
-                                              result_check['next_results'], site)
-        require(bulletin['counts'] == counts, 'rendered candidate counts changed')
+        if 'results' in source:
+            results_ref = source['results']
+            verified = transport.load_results(root, results_ref)
+            dot_continuation.plan(bundle, verified, checkpoint, now=source['at'])
+            counts = None
+        else:
+            result_check = dot.read_json(transport.input_file(root, source['rehearsal']))
+            prior = transport.load_results(root, result_check['base_results'])
+            results_ref = result_check['next_results']
+            advanced = transport.load_results(root, results_ref)
+            shard = transport.input_file(root, source['reviewed_shard'])
+            intent = result_check['reservation']['intent']
+            rebuilt, counts = editorial.finish(
+                result_check['reservation'], bundle, prior, checkpoint, dot.read_json(shard),
+                edition=intent['edition'], revision=intent['revision'], now=source['at'],
+                readback_sha256=dot.bytehash(shard.read_bytes()))
+            require(rebuilt == advanced and counts == result_check['counts'],
+                    'reconciled editorial result does not match the durable manifest')
+        bulletin = dot_interim_preview.build(root, data, source['bundle'], results_ref, site)
+        require(counts is None or bulletin['counts'] == counts, 'rendered candidate counts changed')
+        counts = bulletin['counts']
+        if projection is not None:
+            dot.write_json(projection, bulletin)
         return {'kind': 'hosted_interim_rehearsal', 'published': False,
                 'source_artifact_id': source['artifact_id'], 'edition': bulletin['edition'],
                 'counts': counts,
@@ -107,7 +116,8 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     for key in ('manifest', 'run', 'artifacts', 'archive', 'site', 'receipt'):
         p.add_argument('--' + key, type=Path, required=True)
+    p.add_argument('--projection', type=Path)
     args = p.parse_args()
     output = rehearse(Path.cwd(), dot.read_json(args.manifest), dot.read_json(args.run),
-                      dot.read_json(args.artifacts), args.archive, args.site)
+                      dot.read_json(args.artifacts), args.archive, args.site, projection=args.projection)
     dot.write_json(args.receipt, output)

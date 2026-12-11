@@ -1,7 +1,7 @@
 name: Publish site design
 
-# Only rebuild existing editions. No collection, classification, state writes,
-# model credentials, or changes to the weekly publishing workflow.
+# Rebuild existing final editions and authenticated interim overlays.
+# No collection, classification, model credentials, or state writes.
 on:
   push:
     branches: [main]
@@ -11,6 +11,7 @@ on:
       - 'docs/javascripts/**'
       - 'docs/_hooks/**'
       - 'docs/archive.md'
+      - 'weekly-interims/*.json'
       - '.github/workflows/design-pages.yml'
   pull_request:
     paths:
@@ -19,10 +20,12 @@ on:
       - 'docs/javascripts/**'
       - 'docs/_hooks/**'
       - 'docs/archive.md'
+      - 'weekly-interims/*.json'
       - '.github/workflows/design-pages.yml'
 
 permissions:
   contents: read
+  actions: read
 
 # Match the weekly publisher so its complete build/deploy cannot race ours.
 concurrency:
@@ -36,19 +39,33 @@ jobs:
     timeout-minutes: 10
     outputs:
       edition: ${{ steps.receipt.outputs.edition }}
+      interim_editions: ${{ steps.interim.outputs.editions }}
+    env:
+      INTERIM_BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Install rendering dependencies only
-        run: pip install mkdocs-material
+        run: pip install mkdocs-material python-dateutil
+      - name: Authenticate changed interim data against its exact frozen source
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/dot_interim_release.py validate
       - name: Build existing editions
         env:
           PYTHONPATH: src
         run: python scripts/interim_site.py --site-dir site
+      - name: Bind interim preview bytes without replacing a newer homepage
+        id: interim
+        env:
+          PYTHONPATH: src
+        run: python scripts/dot_interim_release.py prepare
       - name: Bind rebuilt content to this design commit
         id: receipt
         run: |
@@ -62,7 +79,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: expected-publication-receipt
-          path: site/publication-receipt.json
+          path: |
+            site/publication-receipt.json
+            site/interim-publication-receipt-*.json
           if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -101,6 +120,12 @@ jobs:
         with:
           name: expected-publication-receipt
           path: ${{ runner.temp }}/expected-publication
+      - run: pip install pyyaml python-dateutil
+      - name: Verify newly served interim edition and archive
+        env:
+          PYTHONPATH: src
+          REQUIRED_INTERIMS: ${{ needs.build.outputs.interim_editions }}
+        run: python scripts/dot_interim_release.py verify --receipts "$RUNNER_TEMP/expected-publication" --required "$REQUIRED_INTERIMS"
       - name: Verify exact rebuilt publication
         env:
           EXPECTED_COMMIT: ${{ github.sha }}

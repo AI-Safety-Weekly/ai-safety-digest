@@ -22,7 +22,8 @@ def on_page_markdown(markdown, page, config, files):
             links.append(f"- [{title}]({path.name})")
         return "# The archive\n\nEvery edition, in one place.\n\n" + "\n".join(links)
     if page.file.src_uri == "index.md":
-        paths = editions(config)
+        paths = [path for path in editions(config)
+                 if not path.with_name(path.stem.replace("digest-", "interim-coverage-", 1) + ".json").is_file()]
         if not paths:
             return markdown
         suggestion = re.search(r"^## Suggest a paper\n.*?(?=^## |\Z)", markdown, re.MULTILINE | re.DOTALL)

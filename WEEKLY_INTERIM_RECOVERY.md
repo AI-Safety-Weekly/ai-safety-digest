@@ -94,3 +94,16 @@ artifact. It has no Pages permission and changes no ownership, branch, website,
 or seen state. This exercises the validation leg, not deployment or ongoing
 continuation. The frozen W49 rehearsal is intentionally dated; a production
 coordinator must derive these inputs from each week's durable state.
+
+### Existing Pages path
+
+The existing design publisher, serialized with final publication, can now
+validate a new archived weekly overlay against the original successful
+GitHub source run, its archive bytes, and the exact frozen result manifest.
+It builds, deploys and verifies an interim receipt alongside the unchanged
+last-full-edition evidence. An older overlay must preserve the independently
+read newer homepage. A final build retains other interims and renders the
+final document in preference to an interim at the same route. The overlay
+staging is separate from the final publisher's committed docs and seen state.
+The first overlay is the Dec. 6 reviewed-only interim (nine verified picks).
+This does not itself schedule collection or editorial continuation.

@@ -5,8 +5,10 @@ These helpers do not grant a deployment, publish a site, or mutate Git state.
 """
 import json
 from datetime import timedelta
+from html.parser import HTMLParser
 from pathlib import Path
 import re
+from urllib.parse import urljoin, urlsplit
 
 from publication_receipt import sha, week
 from safety_digest import dot_handoff as dot
@@ -47,7 +49,48 @@ def _paths(edition):
         'homepage': 'index.html',
         'page': f'digest-{edition}/index.html',
         'coverage': f'interim-coverage-{edition}.json',
+        'archive': 'interim/index.html',
     }
+
+
+class _Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            self.links.extend(value for key, value in attrs if key == 'href' and value)
+
+
+def _archive(raw, edition):
+    links = _Links()
+    try:
+        links.feed(raw.decode('utf-8'))
+        links.close()
+    except UnicodeDecodeError as exc:
+        raise dot.Invalid('invalid interim archive HTML') from exc
+    base = 'https://preview.invalid/site/interim/'
+    target = f'/site/digest-{edition}/'
+    for link in links.links:
+        href = urlsplit(link)
+        if href.scheme or href.netloc:
+            continue
+        route = urlsplit(urljoin(base, link))
+        if route.netloc == 'preview.invalid' and route.path in {target, target + 'index.html'}:
+            return
+    raise dot.Invalid('interim archive does not link the stable edition URL')
+
+
+def _current(edition, current_edition, homepage, protected_homepage_sha256):
+    _paths(current_edition)
+    if edition > current_edition:
+        raise dot.Invalid('interim edition is newer than the declared homepage edition')
+    if edition < current_edition:
+        if not _hex(protected_homepage_sha256, 64) or sha(homepage) != protected_homepage_sha256:
+            raise dot.Invalid('historical interim must preserve the verified newer homepage bytes')
+    elif protected_homepage_sha256 is not None:
+        raise dot.Invalid('current interim cannot specify historical homepage protection')
 
 
 def _report(raw, edition, bundle_sha256, results_sha256):
@@ -74,15 +117,24 @@ def _identity(content_commit, request_id, bundle_sha256, results_sha256):
         raise dot.Invalid('exact interim content commit, request and evidence required')
 
 
-def prepare(site, *, edition, content_commit, request_id, bundle_sha256, results_sha256):
-    """Create a separate receipt after the host has verified build and content commit."""
+def prepare(site, *, edition, current_edition, content_commit, request_id,
+            bundle_sha256, results_sha256, protected_homepage_sha256=None):
+    """Create a receipt for validated output.
+
+    For a historical update, the host must independently verify the current
+    deployment and provide its homepage hash; never hash the new build as proof.
+    """
     paths = _paths(edition)
     _identity(content_commit, request_id, bundle_sha256, results_sha256)
     site = Path(site)
     rendered = {name: (site / path).read_bytes() for name, path in paths.items()}
     _report(rendered['coverage'], edition, bundle_sha256, results_sha256)
+    _archive(rendered['archive'], edition)
+    _current(edition, current_edition, rendered['homepage'], protected_homepage_sha256)
     receipt = {
-        'schema_version': 1, 'edition': edition, 'status': 'interim',
+        'schema_version': 2, 'edition': edition, 'status': 'interim',
+        'current_edition': current_edition,
+        'protected_homepage_sha256': protected_homepage_sha256,
         'content_commit': content_commit, 'request_id': request_id,
         'bundle_sha256': bundle_sha256, 'results_sha256': results_sha256,
         'output': {path: sha(rendered[name]) for name, path in paths.items()},
@@ -96,10 +148,11 @@ def verify(edition, *, expected, fetch):
     """Compare live bytes with the independently obtained expected artifact receipt."""
     paths = _paths(edition)
     dot.keys(expected, {'schema_version', 'edition', 'status', 'content_commit', 'request_id',
-                        'bundle_sha256', 'results_sha256', 'output'}, 'expected interim receipt')
+                        'bundle_sha256', 'results_sha256', 'output', 'current_edition',
+                        'protected_homepage_sha256'}, 'expected interim receipt')
     _identity(expected['content_commit'], expected['request_id'],
               expected['bundle_sha256'], expected['results_sha256'])
-    if (type(expected['schema_version']) is not int or expected['schema_version'] != 1
+    if (type(expected['schema_version']) is not int or expected['schema_version'] != 2
             or expected['status'] != 'interim' or expected['edition'] != edition
             or not isinstance(expected['output'], dict)
             or set(expected['output']) != set(paths.values())):
@@ -111,6 +164,10 @@ def verify(edition, *, expected, fetch):
         raw = fetch(path)
         if not _hex(expected['output'][path], 64) or sha(raw) != expected['output'][path]:
             raise dot.Invalid(f'interim {name} bytes do not match expected artifact')
+        if name == 'archive':
+            _archive(raw, edition)
+        if name == 'homepage':
+            _current(edition, expected['current_edition'], raw, expected['protected_homepage_sha256'])
         if name == 'coverage':
             _report(raw, edition, expected['bundle_sha256'], expected['results_sha256'])
     return actual

@@ -36,14 +36,17 @@ decisions. The existing October bulletin is kept intact.
 ## Draft evidence checks
 
 `scripts/dot_interim_receipt.py` prepares a separately typed interim receipt
-and compares served homepage, edition, and coverage bytes to the independently
+and compares served homepage, edition, coverage, and interim archive bytes to the independently
 obtained expected receipt for the exact committed content. The interim receipt
 binds the frozen bundle and reviewed results separately from the content commit.
 It does not overwrite the final receipt or allow a final to be acknowledged.
 If updating the homepage for a current interim, the live monitor must verify
 the active interim deployment receipt; the older final receipt is historical
 evidence for that earlier snapshot, not proof about the changed homepage.
-Updating an older edition must leave the newer homepage untouched.
+The receipt checks the archive points to the stable edition URL. For an older
+edition, it requires an independently verified hash of the current homepage and
+rejects changed homepage bytes. This is a draft build/receipt check, not a live
+writer or authorization to retry a deployment.
 
 ## Remaining integration before production
 

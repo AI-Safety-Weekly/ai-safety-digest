@@ -90,13 +90,16 @@ def test_interim_renders_through_mkdocs(root, tmp_path):
     home.write_text('# Current edition\n')
     (root / 'docs' / f'digest-{edition}.md').write_text(dot_interim.render(interim))
     dot.write_json(root / 'docs' / f'interim-coverage-{edition}.json', interim)
+    archive = root / 'docs' / 'interim' / 'index.md'
+    archive.parent.mkdir()
+    archive.write_text(f'# Interim editions\n\n- [{edition}](../digest-{edition}.md)\n')
     site = tmp_path / 'site'
     subprocess.run([sys.executable, '-m', 'mkdocs', 'build', '--strict', '--site-dir', str(site)],
                    cwd=root, check=True, capture_output=True)
     html = (site / f'digest-{edition}' / 'index.html').read_text()
     assert 'edition is incomplete' in html and 'AI oversight study 1' in html
     assert 'AI oversight study 2' not in html
-    receipt = prepare(site, edition=edition, content_commit='1' * 40, request_id='interim-test',
+    receipt = prepare(site, edition=edition, current_edition=edition, content_commit='1' * 40, request_id='interim-test',
                       bundle_sha256=b['bundle_sha256'], results_sha256=dot.digest(r))
     assert verify(edition, expected=receipt, fetch=lambda p: (site / p).read_bytes()) == receipt
 

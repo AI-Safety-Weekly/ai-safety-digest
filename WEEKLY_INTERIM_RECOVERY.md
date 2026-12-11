@@ -83,3 +83,14 @@ immutable shard, preserves every earlier reviewed decision, and runs the same
 frozen input and listing evidence validators. It does not dispatch collection,
 move ownership, or publish. The coordinator still has to persist the fence and
 commit its acknowledgment through CAS, then run the hosted acceptance scenario.
+
+### Hosted W49 rehearsal (read-only)
+
+The repair-branch-only workflow downloads the exact successful frozen W49
+Actions archive, checks its ID and ZIP digest, binds the source receipt to the
+archived request, reconstructs the saved editorial advance, and runs a strict
+site build. It uploads that site and its rehearsal hashes as a nonpublication
+artifact. It has no Pages permission and changes no ownership, branch, website,
+or seen state. This exercises the validation leg, not deployment or ongoing
+continuation. The frozen W49 rehearsal is intentionally dated; a production
+coordinator must derive these inputs from each week's durable state.

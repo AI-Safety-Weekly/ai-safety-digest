@@ -1,0 +1,47 @@
+name: Dot interim archive rehearsal
+on:
+  push:
+    branches: [repair/weekly-interim-recovery]
+    paths:
+      - '.github/workflows/dot-interim-rehearsal.yml'
+      - 'scripts/dot_interim*.py'
+      - 'dot-inputs/2026-W49-shadow-editorial-rehearsal-dec11/*.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-review-and-build:
+    if: github.repository == 'AI-Safety-Weekly/ai-safety-digest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil mkdocs-material
+      - name: Verify frozen W49 review, build and record hashes (no deployment)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$base/runs/47673074724" > "$RUNNER_TEMP/source-run.json"
+          gh api "$base/runs/47673074724/artifacts?per_page=100" > "$RUNNER_TEMP/source-artifacts.json"
+          gh api "$base/artifacts/15996729052/zip" > "$RUNNER_TEMP/source.zip"
+          mkdir "$RUNNER_TEMP/rehearsal"
+          python scripts/dot_interim_rehearsal.py \
+            --manifest dot-inputs/2026-W49-shadow-editorial-rehearsal-dec11/hosted-rehearsal.json \
+            --run "$RUNNER_TEMP/source-run.json" --artifacts "$RUNNER_TEMP/source-artifacts.json" \
+            --archive "$RUNNER_TEMP/source.zip" --site "$RUNNER_TEMP/rehearsal/site" \
+            --receipt "$RUNNER_TEMP/rehearsal/rehearsal-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dot-interim-rehearsal-${{ github.sha }}
+          path: ${{ runner.temp }}/rehearsal
+          if-no-files-found: error
+          retention-days: 14

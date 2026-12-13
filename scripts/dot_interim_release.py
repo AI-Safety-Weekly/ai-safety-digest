@@ -11,6 +11,7 @@ from urllib.request import urlopen
 
 import dot_interim_receipt as receipts
 import dot_interim_rehearsal as rehearsal
+from dot_resume_editorial import result_ref
 import dot_weekly_interims as weekly
 import publication_receipt as final
 from safety_digest import dot_handoff as dot, dot_transport as transport
@@ -32,8 +33,41 @@ def changed(root, base):
     return edits
 
 
-def verify_new(root, edition, entry):
+def require_editorial_advance(root, edition, spec, base):
+    """Updates must build forward from the exact previously published overlay."""
+    rel = f'{weekly.FOLDER}/{edition}.json'
+    objects = subprocess.check_output(
+        ['git', '-C', str(root), 'ls-tree', '--name-only', base, '--', rel], text=True)
+    if not objects.strip():
+        return  # Initial reviewed-only or status bulletin.
+
+    def prior_bytes(path):
+        return subprocess.check_output(['git', '-C', str(root), 'show', f'{base}:{path}'])
+
+    prior = json.loads(prior_bytes(rel))
+    proof_ref = prior['proof']
+    raw = prior_bytes(proof_ref['path'])
+    if dot.bytehash(raw) != proof_ref['sha256']:
+        raise dot.Invalid('prior interim proof does not match its original commit')
+    # Verify the retained immutable file before reading any nested manifest refs.
+    prior_spec = dot.read_json(transport.input_file(root, proof_ref))
+    keys = ('archive_sha256', 'artifact_id', 'attempt', 'request_commit', 'request_path', 'bundle')
+    if any(prior_spec.get(k) != spec.get(k) for k in keys):
+        raise dot.Invalid('editorial-only retry must preserve the original frozen artifact')
+    if not {'rehearsal', 'reviewed_shard'} <= spec.keys() or 'results' in spec:
+        raise dot.Invalid('existing interim updates require a verified editorial advancement')
+    prior_ref = result_ref(root, prior_spec)
+    prior_results = transport.load_results(root, prior_ref)
+    if dot.digest(prior_results) != prior['projection']['results_sha256']:
+        raise dot.Invalid('cannot replace historical decisions or the previous live results')
+    advance = dot.read_json(transport.input_file(root, spec['rehearsal']))
+    if advance.get('base_results') != prior_ref:
+        raise dot.Invalid('editorial advancement does not start from the previous live results')
+
+
+def verify_new(root, edition, entry, base):
     spec = dot.read_json(transport.input_file(root, entry['proof']))
+    require_editorial_advance(root, edition, spec, base)
     ref = transport.artifact_reference(spec['bundle'])
     artifact_id = spec['artifact_id']
     if type(artifact_id) is not int or artifact_id < 1:
@@ -119,7 +153,7 @@ if __name__ == '__main__':
         if args.mode == 'validate':
             entries = weekly.load(root)
             for e in edits:
-                verify_new(root,e,entries[e])
+                verify_new(root,e,entries[e],args.base)
         else:
             if edits:
                 expected(root,args.site,edits,os.environ['GITHUB_SHA'],os.environ['GITHUB_RUN_ID'])

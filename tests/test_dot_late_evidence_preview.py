@@ -100,3 +100,43 @@ def test_missing_body_keeps_exact_original_attempt_not_another_version(root):
     assert candidate['body']['status'] == 'unavailable'
     assert candidate['body']['url'] == called[0]
     assert next(x for x in got['collection']['enrichment_records'] if x['id']==due)['url'] == called[0]
+
+
+def test_typed_handoff_replays_and_only_advances_the_same_interim(root):
+    import dot_late_evidence_handoff as handoff
+    from test_dot_handoff import completed
+
+    b, r, cp, due, proof, now = setup(root)
+    source = dict(bundle=dict(bundle_sha256=b['bundle_sha256'], artifact_run_id=6),
+                  artifact_id=7, request_commit='1'*40, archive_sha256='2'*64)
+    page = dict(edition='2026-W40', content_commit='3'*40, request_id='33',
+                bundle_sha256=b['bundle_sha256'], results_sha256=dot.digest(r))
+    baseline = handoff.identity('2026-W40', source, page, b, r, dot.canonical(cp))
+    request = dict(now=now, primary_reviews={due:proof}, deep_read_ids=[due])
+    staged, rebased = late.prepare(b,r,cp,{due:proof},[due],now=now,fetch=lambda _: BODY)
+    packet = handoff.receipt(baseline, request, staged, rebased)
+    reviewed = deepcopy(rebased)
+    fresh = next(x for x in completed(staged, 'high')['decisions'] if x['id']==due)
+    fresh['evidence'] = [{'source':'full_text','quote':BODY}]
+    reviewed['decisions'] = [fresh if x['id']==due else x for x in reviewed['decisions']]
+
+    def verify(*, expectation=dot.digest(page), payload=packet, results=reviewed, baseline=baseline):
+        return handoff.verify_projection(baseline,request,payload,b,r,dot.canonical(cp),staged,rebased,results,
+                                         expected_pages_receipt_sha256=expectation)
+
+    good = verify()
+    assert good['counts'] == {'collected':2,'reviewed':2,'pending_review':0,'listed':2}
+    assert not good['full_edition_complete']
+    assert 'digest-2026-W40' not in good['items'][0]['url']
+    with pytest.raises(dot.Invalid, match='stale'):
+        verify(expectation='0'*64)
+    with pytest.raises(dot.Invalid, match='receipt mismatch'):
+        verify(payload=dict(packet,published=True))
+    with pytest.raises(dot.Invalid, match='no longer match'):
+        verify(baseline=dict(baseline,checkpoint_file_sha256='0'*64))
+    with pytest.raises(dot.Invalid, match='finalize only'):
+        verify(results=rebased)
+    changed = deepcopy(reviewed)
+    next(x for x in changed['decisions'] if x['id'] != due)['classification']['summary'] = 'Foreign revision.'
+    with pytest.raises(dot.Invalid, match='finalize only'):
+        verify(results=changed)

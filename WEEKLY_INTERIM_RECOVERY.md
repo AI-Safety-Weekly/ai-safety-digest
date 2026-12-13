@@ -178,3 +178,27 @@ superseded receipts, tampering, repeated retries, ordinary pending requests and
 unchanged newer homepage bytes before approving any production merge. The full
 edition still requires complete source coverage and decisions; no final promotion
 or seen-state write is enabled here.
+
+### Late-evidence consumer rehearsal (draft, no deployment authority)
+
+`scripts/dot_late_evidence_handoff.py` binds the exact previous interim,
+source request/run/artifact, immutable results, and raw capture checkpoint.
+The consumer replays the requested bounded body/proof delta without network
+I/O before allowing explicit completed decisions on staged IDs. Previously
+completed decisions, previous picks and the original edition window are
+unchanged. The resulting projection is still marked incomplete; it is not
+a replacement for the final validator or an ordinary source artifact.
+
+Before enabling any hosted path, bind the producer to its successful exact
+workflow, request commit, attempt and verified immutable artifact bytes.
+Independently authenticate the current served receipt and reject a concurrent
+publication or ownership reservation. Keep captured body material inside
+the bounded artifact, not in git. Render with the existing strict build and
+check expected receipt hashes for the edition and archive and preservation
+of a newer homepage. Verify exact served bytes before acknowledging. Neither
+the existing same-artifact retry nor Pages accepts this rehearsal packet.
+
+On the December 6–13 source archive and the 575-review verified Pages baseline,
+replay of one original body captured after cutoff produced a **local rehearsal**
+with 576 reviews and nine picks. This was not a hosted test, publication,
+or final edition. The public baseline was not changed by this rehearsal.

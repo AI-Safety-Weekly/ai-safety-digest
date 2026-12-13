@@ -109,6 +109,15 @@ def prepare(bundle, results, checkpoint, review_additions, deep_read_ids, *, now
     for attempt in enriched['collection']['enrichment_records']:
         if attempt['id'] in not_retrieved:
             attempt['url'] = not_retrieved[attempt['id']]
+    # Bind recorded attempts to this batch's supplied UTC observation. This
+    # makes replay of the exact captured body independent of wall-clock time.
+    observed = dot.utc(now).isoformat()
+    for candidate in enriched['candidates']:
+        if candidate['id'] in target:
+            candidate['body']['fetched_at'] = observed
+    for attempt in enriched['collection']['enrichment_records']:
+        if attempt['id'] in target:
+            attempt['fetched_at'] = observed
     enriched['collection']['primary_review'] = copy.deepcopy(proofs)
     enriched = dot.validate_bundle(dot.seal({k: v for k, v in enriched.items() if k != 'bundle_sha256'}))
     if [c['id'] for c in enriched['candidates']] != [c['id'] for c in bundle['candidates']]:

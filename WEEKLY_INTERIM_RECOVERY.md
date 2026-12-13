@@ -107,3 +107,41 @@ final document in preference to an interim at the same route. The overlay
 staging is separate from the final publisher's committed docs and seen state.
 The first overlay is the Dec. 6 reviewed-only interim (nine verified picks).
 This does not itself schedule collection or editorial continuation.
+
+### Editorial-only retry entry point (same frozen artifact)
+
+The cloud editorial worker can use `scripts/dot_resume_editorial.py` to prepare
+an incremental update to an existing interim. No paid model is called. This
+entry point does not start a worker, contact GitHub, or have a publish flag.
+
+1. Read main, the ordinary publisher fence, GitHub Actions jobs, and the live
+   expected receipt. Only act while final publishing is inactive, the deployed
+   interim agrees with the pinned base, and no Pages writer is still active.
+   Select at most 50 unresolved IDs from the exact frozen result set. Run
+   `reserve` with the observed revision, the candidate IDs as a JSON array,
+   the exact hosted ZIP and authenticated metadata. Persist the immutable
+   reservation using a branch CAS (no deploy-triggering file in that commit).
+   If another writer changes the base, re-read rather than reusing a stale
+   reservation or overwriting the other's result.
+2. Review only the reserved IDs. Record exact frozen excerpts and keep any
+   unresolved IDs pending. If an item needs a new primary proof or deep read,
+   do not pretend this unchanged-artifact path can verify it. Run `stage`
+   with the retained reservation and the verified completed decisions. It
+   writes immutable changed shards, a manifest reusing unchanged shards, and
+   the proof for a subsequent rehearsal. This is data preparation only.
+3. Run `dot_interim_rehearsal.py` with the produced proof, view the strict
+   preview, and account for every ID. Re-read ownership, exact same edition base,
+   outstanding jobs, and current live receipt before a single non-forced CAS
+   of the proof files and updated `weekly-interims/<week>.json`. The Pages
+   publisher reconstructs the result against the previous edition and rejects
+   a replacement bundle, stale starting manifest, edited completed decision,
+   or an unverified result. Verify the actual build/deploy and independently
+   hash the live output before recording the update as successful.
+4. A passed rehearsal or a source retry ledger is not a running scheduler.
+   Before enabling the existing publisher to take recovery wakes, exercise
+   interrupted review, state retained across invocations, a competing writer,
+   and same-URL updates with a newer homepage present. Finish only verified
+   work, bound retries and escalate persistent blockers. Do not install a
+   second publisher or use an expired ordinary final fence. A new artifact
+   after a source retry or re-enrichment and promotion to a strict final are
+   separate paths; this editorial-only gate does not authorize either.

@@ -145,3 +145,36 @@ entry point does not start a worker, contact GitHub, or have a publish flag.
    second publisher or use an expired ordinary final fence. A new artifact
    after a source retry or re-enrichment and promotion to a strict final are
    separate paths; this editorial-only gate does not authorize either.
+
+### Late evidence preflight (local, read-only)
+
+The Sunday cutoff is the target for publishing whatever the review supports,
+not a change to the seven-day source window. The current editorial-only
+publication path still accepts only decisions against its unchanged frozen
+artifact. Do not send a late preview to that path as if it were an accepted
+source artifact.
+
+`scripts/dot_late_evidence_preview.py` is a separate preflight. Supply authenticated
+GitHub API run metadata, jobs for the exact Pages attempt, artifact listings for
+the exact runs, and their supported connector ZIP bytes. It checks the exact
+archived Pages proof against successful verification steps and served bytes, then
+rehearses the existing interim from its original collection archive. It takes
+a JSON map of reviewed primary identity/date proofs and an explicit JSON array
+of still-unresolved candidate IDs. The first local slice limits new body fetches
+to exact original arXiv HTML pages and does not follow redirects. The scope is
+at most twenty distinct unresolved candidates; no second body attempt or change
+to established evidence is allowed. Feed coverage, the anchor, frozen paper
+metadata, prior decisions and prior picks remain unchanged. Output is a new
+directory outside the checkout, with a separately typed unpublished preview
+receipt, unchanged checkpoint bytes, and review inputs. It is not a deployment
+artifact, late final, or authorization to amend the ordinary owner record.
+
+A production follow-up needs an authenticated hosted producer and an explicitly
+reviewed cross-bundle continuation request, not an override of the editorial-only
+guard. It must preserve exact successful source-run and live Pages lineage,
+verify original window/checkpoint/candidate continuity, preserve unchanged
+decisions, and accept only audited changed-input reviews. Test missing results,
+superseded receipts, tampering, repeated retries, ordinary pending requests and
+unchanged newer homepage bytes before approving any production merge. The full
+edition still requires complete source coverage and decisions; no final promotion
+or seen-state write is enabled here.

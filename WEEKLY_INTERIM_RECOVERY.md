@@ -145,3 +145,40 @@ entry point does not start a worker, contact GitHub, or have a publish flag.
    second publisher or use an expired ordinary final fence. A new artifact
    after a source retry or re-enrichment and promotion to a strict final are
    separate paths; this editorial-only gate does not authorize either.
+
+### Resuming editorial work that needs late evidence
+
+A late request is distinct from the ordinary Sunday owner and from an
+editorial-only retry of the identical source artifact. It may use the same
+original seven-day research window after the initial release deadline. A
+confirmed interim must already exist. This route neither publishes a final
+nor changes state.db, the source policy, or ordinary ownership.
+
+1. Re-read main, verify writer state, and authenticate the exact deployed
+   Pages receipt for the current interim. Commit **only** a new
+   `dot-late-requests/<id>.json` with schema version 1, `edition`,
+   `base_commit` (its exact parent), `pages_run_id`, `pages_artifact_id`,
+   exact `primary_reviews` and explicit `deep_read_ids`. In this version,
+   new body fetches are limited to original arXiv v1; other source coverage
+   and checkpoints stay unchanged. Pending or active ordinary work blocks.
+2. Verify the successful exact `dot-late-evidence.yml` main push run and
+   attempt. Verify its sole named artifact ID, metadata SHA-256 and byte
+   SHA-256. Use its new bundle and editorial template; review only staged
+   items, preserving prior decisions. Do not add raw body files to Git.
+3. Store hash-checked results via the existing manifest and shard format in
+   `dot-inputs`. Store a separate immutable proof
+   `{"late_evidence": {"run_id": ..., "artifact_id": ..., "attempt": ...,
+   "request_commit": ..., "request_path": ..., "archive_sha256": ...},
+   "results": {"manifest": {"path": ..., "sha256": ...}}}`.
+   After readback and a new writer/HEAD check, atomically advance only the
+   edition's `weekly-interims` pointer and projection. The Pages build
+   independently downloads the exact artifact and replays the transition.
+4. Reconcile the exact publish run and both live-byte verification steps, and
+   compare independently served receipts and rendered outputs. A green
+   producer or a committed projection is not publication. Repeat from the
+   newest verified interim only while its archived originals and receipts
+   remain available. If a referenced artifact expires, stop rather than
+   recreating evidence or weakening the provenance contract.
+
+This is a workflow path, not a promise that a scheduler created a request
+or an editor reviewed it. Existing same-artifact retry checks are unchanged.

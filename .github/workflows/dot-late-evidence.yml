@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['dot-late-requests/*.json']
+  pull_request:
+    paths: ['.github/workflows/dot-late-evidence.yml']
 
 permissions:
   contents: read
@@ -26,14 +28,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install pyyaml python-dateutil requests beautifulsoup4
+      - name: Install evidence dependencies (no model SDK)
+        run: pip install pyyaml python-dateutil requests beautifulsoup4 feedparser
+      - name: Check evidence runtime imports without fetching sources
+        env:
+          PYTHONPATH: src:scripts
+        run: python -c 'import dot_late_evidence_transport; from safety_digest import lab_collector'
       - name: Verify frozen lineage and capture bounded original bodies
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           PYTHONPATH: src
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
         run: python scripts/dot_late_evidence_transport.py --base "$BEFORE" --out "$RUNNER_TEMP/dot-late"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: dot-late-evidence-${{ github.sha }}
           path: ${{ runner.temp }}/dot-late

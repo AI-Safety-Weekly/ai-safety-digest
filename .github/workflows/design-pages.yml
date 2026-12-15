@@ -50,8 +50,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install rendering dependencies only
-        run: pip install mkdocs-material python-dateutil
+      - name: Install rendering and late-evidence replay dependencies (no model SDK)
+        run: pip install mkdocs-material python-dateutil requests beautifulsoup4 feedparser
+      - name: Check late-evidence replay imports without fetching sources
+        env:
+          PYTHONPATH: src:scripts
+        run: python -c 'import dot_late_evidence_transport; from safety_digest import lab_collector'
       - name: Authenticate changed interim data against its exact frozen source
         env:
           PYTHONPATH: src

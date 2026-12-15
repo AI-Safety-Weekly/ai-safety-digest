@@ -118,6 +118,7 @@ def entry_at(root, edition, sha):
 
 
 def source_inputs(root, spec, d, api):
+    """Authenticate the original capture, not a descendant Pages bundle."""
     run_id=spec['bundle']['artifact_run_id']
     source_run=parse(api(f'runs/{num(run_id)}'))
     listing,meta=artifact(run_id,spec['artifact_id'],api)
@@ -126,6 +127,8 @@ def source_inputs(root, spec, d, api):
     f=d/'source.zip'
     f.write_bytes(archive(meta,api))
     rehearsal.extract_checked(f,spec['archive_sha256'],out)
+    # active_artifact binds the original archive's canonical bundle hash to
+    # spec['bundle']; descendants can only come from consume's exact replay.
     b=transport.active_artifact(out,spec['bundle'])
     raw=(out/'checkpoints/collection-checkpoint.json').read_bytes()
     rpath=spec['request_path']
@@ -146,6 +149,7 @@ def verified_page(root, q, base_entry, d, api, fetch=None):
     """Verify original Pages deployment and, at a write boundary, the served edition."""
     run_id, a_id=q['pages_run_id'],q['pages_artifact_id']
     run=parse(api(f'runs/{run_id}'))
+    require(run.get('id')==run_id,'Pages run ID mismatch')
     jobs=parse(api(f"runs/{run_id}/attempts/{num(run['run_attempt'])}/jobs"))
     listing, meta=artifact(run_id,a_id,api)
     f=d/'pages.zip'; f.write_bytes(archive(meta,api,cap=2*1024**2))
@@ -172,7 +176,7 @@ def resolve(root, edition, commit, scratch, api=gh, depth=0):
     require(parse(read_git(root,commit,entry['proof']['path']))==spec,
             'proof differs from immutable interim entry')
     if 'late_evidence' in spec:
-        return consume(root,edition,entry,spec,scratch,api=api,depth=depth)
+        return consume(root,edition,entry,spec,scratch,api=api,head=commit,depth=depth)
     b,raw=source_inputs(root,spec,scratch,api)
     r=transport.load_results(root,result_ref(root,spec))
     require(dot_interim.prepare(b,r)==entry['projection'],'exact base results disagree with deployed projection')
@@ -190,11 +194,11 @@ def produce(root, path, commit, out, scratch, *, api=gh, fetch=None, fetch_body=
     receipt=verified_page(root,q,base_entry,scratch,api,fetch)
     data=scratch/'base'; data.mkdir()
     source,b,r,raw=resolve(root,q['edition'],q['base_commit'],data,api)
+    baseline=handoff.identity(q['edition'],source,receipt,b,r,raw)
     now=datetime.now(timezone.utc).isoformat()
     request=binding(q,now)
     advanced,rebased=preview.prepare(b,r,parse(raw),q['primary_reviews'],q['deep_read_ids'],
                                     now=now,fetch=fetch_body)
-    baseline=handoff.identity(q['edition'],source,receipt,b,r,raw)
     packet=handoff.receipt(baseline,request,advanced,rebased)
     packet=dict(packet,request_commit=commit,request_path=path,request_value_sha256=dot.digest(q), observed_at=now)
     owner_ok(root,q['edition'],q['base_commit'])

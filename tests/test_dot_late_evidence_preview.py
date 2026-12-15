@@ -102,7 +102,17 @@ def test_missing_body_keeps_exact_original_attempt_not_another_version(root):
     assert next(x for x in got['collection']['enrichment_records'] if x['id']==due)['url'] == called[0]
 
 
-def test_typed_handoff_replays_and_only_advances_the_same_interim(root):
+def test_typed_handoff_replays_and_only_advances_the_same_interim(root, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def forbid_collector(name, globals=None, locals=None, fromlist=(), level=0):
+        if name.endswith('lab_collector') or 'lab_collector' in (fromlist or ()):
+            pytest.fail('deterministic late replay must not import the network collector')
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, '__import__', forbid_collector)
     import dot_late_evidence_handoff as handoff
     from test_dot_handoff import completed
 

@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import dot_late_evidence_transport as t
 from safety_digest import dot_handoff as dot
+from test_dot_handoff import root
 
 
 def test_hosted_packet_demands_exact_members(tmp_path):

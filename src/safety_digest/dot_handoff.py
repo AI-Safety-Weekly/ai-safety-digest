@@ -701,8 +701,11 @@ def validate_summary(summary, eligible):
 
 def enrich(bundle, results, fetch=None, requested_ids=()):
     """Freeze deep reads after triage; completed decisions on changed inputs reset."""
-    from . import lab_collector
-    fetch = fetch or lab_collector.fetch_article_body
+    if not fetch:
+        # Deterministic replay supplies a frozen body reader and has no need
+        # for the network collector or its additional runtime dependencies.
+        from . import lab_collector
+        fetch = lab_collector.fetch_article_body
     decisions = validate_results(bundle, results)
     requested = set(requested_ids)
     if not requested <= set(decisions):

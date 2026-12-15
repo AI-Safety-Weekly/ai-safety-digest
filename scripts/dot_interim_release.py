@@ -67,6 +67,11 @@ def require_editorial_advance(root, edition, spec, base):
 
 def verify_new(root, edition, entry, base):
     spec = dot.read_json(transport.input_file(root, entry['proof']))
+    if 'late_evidence' in spec:
+        import dot_late_evidence_transport as late
+        with tempfile.TemporaryDirectory(prefix='dot-late-consume-') as temp:
+            late.consume(root, edition, entry, spec, Path(temp), fetch=fetch, base=base)
+        return
     require_editorial_advance(root, edition, spec, base)
     ref = transport.artifact_reference(spec['bundle'])
     artifact_id = spec['artifact_id']

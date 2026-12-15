@@ -1,0 +1,41 @@
+name: Freeze late digest evidence
+
+on:
+  push:
+    branches: [main]
+    paths: ['dot-late-requests/*.json']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil requests beautifulsoup4
+      - name: Verify frozen lineage and capture bounded original bodies
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: python scripts/dot_late_evidence_transport.py --base "$BEFORE" --out "$RUNNER_TEMP/dot-late"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dot-late-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/dot-late
+          retention-days: 90
+          if-no-files-found: error

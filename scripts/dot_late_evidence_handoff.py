@@ -11,7 +11,13 @@ from safety_digest import dot_handoff as dot, dot_interim
 
 
 def identity(edition, source, page, bundle, results, raw_checkpoint):
-    """Bind producer and consumer to the same authenticated starting state."""
+    """Bind the current Pages snapshot and authenticated original source separately.
+
+    The caller resolves the original bundle from the frozen source archive,
+    then deterministically replays each late delta to obtain bundle/results.
+    The original source may therefore differ from the current Pages bundle.
+    Preserve the wire format so already published deltas remain replayable.
+    """
     if not re.fullmatch(r'\d{4}-W\d{2}', edition):
         raise dot.Invalid('invalid late handoff edition')
     if (page.get('edition') != edition or
@@ -21,7 +27,7 @@ def identity(edition, source, page, bundle, results, raw_checkpoint):
             not str(page.get('request_id', '')).isdigit()):
         raise dot.Invalid('late handoff needs the exact verified Pages baseline')
     ref = source.get('bundle', {})
-    if (ref.get('bundle_sha256') != bundle['bundle_sha256'] or
+    if (not re.fullmatch('[0-9a-f]{64}', ref.get('bundle_sha256', '')) or
             type(ref.get('artifact_run_id')) is not int or ref['artifact_run_id'] < 1 or
             type(source.get('artifact_id')) is not int or source['artifact_id'] < 1 or
             not re.fullmatch('[0-9a-f]{40}', source.get('request_commit', '')) or

@@ -2,26 +2,18 @@
   "anchor": "2026-12-20T10:17:00+00:00",
   "basis_sha256": "428d60daaa6441fc3bef70570626dd304f2d6cdfb5734c28e8a27f0cf69d949c",
   "bundle": {
-    "artifact_name": "dot-handoff-a7f7ea181d92a3a75e9fff859955cf5b97914f56",
-    "artifact_run_id": 50612388276,
-    "bundle_sha256": "be7f917855d41f894d8b2678dd73fcadf6be31147a63087f7f088adc416b2068"
+    "artifact_name": "dot-handoff-63e522d73ed4f69acc3308c4f216f9e2bdaa589c",
+    "artifact_run_id": 50612997326,
+    "bundle_sha256": "42553c6606c367c476213ed245aa73229f1378529a70ad738a926f8aa2da4ef2"
   },
   "days": 7,
   "deadline_at": "2026-12-20T18:00:00+00:00",
   "edition_id": "2026-W51",
-  "lease_until": "2026-12-20T12:09:20.075655+00:00",
+  "lease_until": "2026-12-20T12:14:37.049527+00:00",
   "owner_id": "dot-w51-1017-09c01ac2223a",
-  "pending": {
-    "path": "dot-requests/weekly-20261220-enrich-01-09c01ac2223a.json",
-    "sha256": "cdbdcf0fe348a589007740d679d945b5f4b387edd5cf777e6d2ca7619459d5be"
-  },
-  "results": {
-    "manifest": {
-      "path": "dot-inputs/2026-W51-20261220-enrich-01-09c01ac2223a/manifest.json",
-      "sha256": "a1fb2a0210adf78a3fdb685aba4f225d14d2a7238b53db738851006da5f058a4"
-    }
-  },
-  "revision": 113,
+  "pending": null,
+  "results": null,
+  "revision": 114,
   "schema_version": 2,
   "status": "active"
 }

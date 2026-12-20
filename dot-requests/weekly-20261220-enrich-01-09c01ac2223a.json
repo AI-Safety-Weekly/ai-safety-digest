@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "mode": "enrich",
+  "run_id": "weekly-20261220-enrich-01-09c01ac2223a",
+  "base_commit": "537c234ed9d57f52f6d376d8650bcbed900e2984",
+  "bundle": {
+    "artifact_name": "dot-handoff-a7f7ea181d92a3a75e9fff859955cf5b97914f56",
+    "artifact_run_id": 50612388276,
+    "bundle_sha256": "be7f917855d41f894d8b2678dd73fcadf6be31147a63087f7f088adc416b2068"
+  },
+  "results": {
+    "manifest": {
+      "path": "dot-inputs/2026-W51-20261220-enrich-01-09c01ac2223a/manifest.json",
+      "sha256": "a1fb2a0210adf78a3fdb685aba4f225d14d2a7238b53db738851006da5f058a4"
+    }
+  },
+  "deep_read_ids": [
+    "url:metr.org/blog/2026-12-15-monitorability",
+    "url:www.anthropic.com/news/policy-principles-embedded-evaluators"
+  ],
+  "primary_review": {
+    "path": "dot-inputs/2026-W51-20261220-enrich-01-09c01ac2223a/primary-review.json",
+    "sha256": "7370c474f3192e05358ed395135cb4e2c0ae6415c956cdda35a237a886b7aac7"
+  },
+  "edition": {
+    "edition_id": "2026-W51",
+    "owner_id": "dot-w51-1017-09c01ac2223a",
+    "revision": 113
+  }
+}

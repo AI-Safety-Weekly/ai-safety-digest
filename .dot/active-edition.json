@@ -1,18 +1,19 @@
 {
   "anchor": "2026-12-20T10:17:00+00:00",
   "basis_sha256": "428d60daaa6441fc3bef70570626dd304f2d6cdfb5734c28e8a27f0cf69d949c",
-  "bundle": null,
+  "bundle": {
+    "artifact_name": "dot-handoff-a7f7ea181d92a3a75e9fff859955cf5b97914f56",
+    "artifact_run_id": 50612388276,
+    "bundle_sha256": "be7f917855d41f894d8b2678dd73fcadf6be31147a63087f7f088adc416b2068"
+  },
   "days": 7,
   "deadline_at": "2026-12-20T18:00:00+00:00",
   "edition_id": "2026-W51",
-  "lease_until": "2026-12-20T12:07:00.922074+00:00",
+  "lease_until": "2026-12-20T12:09:20.075655+00:00",
   "owner_id": "dot-w51-1017-09c01ac2223a",
-  "pending": {
-    "path": "dot-requests/weekly-20261220-export-09c01ac2223a.json",
-    "sha256": "ed2335700363e19a9099edcd9cf30ecf7c40d30296174290299844e631f12646"
-  },
+  "pending": null,
   "results": null,
-  "revision": 111,
+  "revision": 112,
   "schema_version": 2,
   "status": "active"
 }

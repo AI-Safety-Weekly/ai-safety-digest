@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "mode": "enrich",
+  "run_id": "weekly-20261220-enrich-02-09c01ac2223a",
+  "base_commit": "76ecd0fdedb13b30093e665f3cd9d4b6e85e6111",
+  "bundle": {
+    "artifact_name": "dot-handoff-63e522d73ed4f69acc3308c4f216f9e2bdaa589c",
+    "artifact_run_id": 50612997326,
+    "bundle_sha256": "42553c6606c367c476213ed245aa73229f1378529a70ad738a926f8aa2da4ef2"
+  },
+  "results": {
+    "manifest": {
+      "path": "dot-inputs/2026-W51-20261220-initial-interim-09c01ac2223a/manifest.json",
+      "sha256": "7915f1c24a02c9a8543bcb9a558869f034ea80d42a104fb6b8434d7bf39a2470"
+    }
+  },
+  "deep_read_ids": [
+    "arxiv:2612.21511",
+    "arxiv:2612.23541",
+    "arxiv:2612.24531",
+    "arxiv:2612.29291",
+    "arxiv:2612.23623",
+    "arxiv:2612.23740",
+    "arxiv:2612.24033",
+    "arxiv:2612.27214"
+  ],
+  "primary_review": {
+    "path": "dot-inputs/2026-W51-20261220-enrich-02-09c01ac2223a/primary-review.json",
+    "sha256": "ac3cc5f087fba655497db116c65dff5ca93d4cce73210899d000f75c043f3636"
+  },
+  "edition": {
+    "edition_id": "2026-W51",
+    "owner_id": "dot-w51-1017-09c01ac2223a",
+    "revision": 115
+  }
+}

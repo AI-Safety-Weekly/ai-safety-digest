@@ -11,9 +11,17 @@
   "edition_id": "2026-W51",
   "lease_until": "2026-12-20T12:14:37.049527+00:00",
   "owner_id": "dot-w51-1017-09c01ac2223a",
-  "pending": null,
-  "results": null,
-  "revision": 114,
+  "pending": {
+    "path": "dot-requests/weekly-20261220-enrich-02-09c01ac2223a.json",
+    "sha256": "d762b88d65ffd34b76c5310a8615a6d9b2d7db9ef46478ff9bb0e2ffabd979aa"
+  },
+  "results": {
+    "manifest": {
+      "path": "dot-inputs/2026-W51-20261220-initial-interim-09c01ac2223a/manifest.json",
+      "sha256": "7915f1c24a02c9a8543bcb9a558869f034ea80d42a104fb6b8434d7bf39a2470"
+    }
+  },
+  "revision": 115,
   "schema_version": 2,
   "status": "active"
 }

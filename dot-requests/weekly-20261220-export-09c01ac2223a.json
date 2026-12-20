@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "mode": "export",
+  "run_id": "weekly-20261220-export-09c01ac2223a",
+  "base_commit": "ee7a6f02d271f6b38f96549999c9e66aa368e6d0",
+  "until": "2026-12-20T10:17:00+00:00",
+  "days": 7,
+  "collection_budget_seconds": 1200,
+  "edition": {
+    "edition_id": "2026-W51",
+    "owner_id": "dot-w51-1017-09c01ac2223a",
+    "revision": 111
+  }
+}

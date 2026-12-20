@@ -7,9 +7,12 @@
   "edition_id": "2026-W51",
   "lease_until": "2026-12-20T12:07:00.922074+00:00",
   "owner_id": "dot-w51-1017-09c01ac2223a",
-  "pending": null,
+  "pending": {
+    "path": "dot-requests/weekly-20261220-export-09c01ac2223a.json",
+    "sha256": "ed2335700363e19a9099edcd9cf30ecf7c40d30296174290299844e631f12646"
+  },
   "results": null,
-  "revision": 110,
+  "revision": 111,
   "schema_version": 2,
   "status": "active"
 }

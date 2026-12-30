@@ -1,0 +1,166 @@
+name: Dot late final recovery
+on:
+  push:
+    branches: [main]
+    paths: ['dot-late-final-requests/*.json']
+  pull_request:
+    paths:
+      - '.github/workflows/dot-late-final.yml'
+      - 'scripts/dot_late_final.py'
+      - 'scripts/dot_publish.py'
+      - 'tests/test_dot_late_final.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  # Pull requests run read-only contracts, never occupy the production group.
+  group: ${{ github.event_name == 'push' && 'weekly-digest' || format('dot-late-final-pr-{0}', github.event.pull_request.number) }}
+  cancel-in-progress: false
+  queue: max
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest arxiv requests beautifulsoup4 feedparser pyyaml python-dateutil mkdocs-material anthropic
+      - name: Run the existing strict publication contracts and late-final tests
+        env:
+          PYTHONPATH: src:scripts
+        run: python -m pytest -q
+  prepare:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
+      request_path: ${{ steps.request.outputs.request_path }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil
+      - name: Resolve the immutable one-file request
+        id: request
+        env:
+          PYTHONPATH: src
+          BEFORE: ${{ github.event.before }}
+        run: python scripts/dot_late_final.py --phase metadata --before "$BEFORE"
+  validate:
+    needs: [prepare, contracts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil mkdocs-material
+      - name: Authenticate exact interim lineage and pass existing strict final build
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
+          REQUEST_PATH: ${{ needs.prepare.outputs.request_path }}
+        run: python scripts/dot_late_final.py --phase validate --request "$REQUEST_PATH" --out "$RUNNER_TEMP/dot-late-final-validation"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dot-late-final-validation-${{ github.sha }}
+          path: ${{ runner.temp }}/dot-late-final-validation
+          retention-days: 30
+          if-no-files-found: error
+  publish:
+    needs: [prepare, validate]
+    if: vars.DOT_PUBLISH_ENABLED == 'true' && vars.DOT_REPLACE_GEMINI == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.prepare.outputs.mode == 'publish'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      deploy: ${{ steps.commit.outputs.deploy }}
+      commit: ${{ steps.commit.outputs.commit }}
+      edition: ${{ steps.commit.outputs.edition }}
+      receipt: ${{ steps.commit.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil mkdocs-material
+      - name: Reauthenticate, strict-build and atomically publish final docs and seen state
+        id: commit
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
+          DOT_PUBLISH_ENABLED: ${{ vars.DOT_PUBLISH_ENABLED }}
+          DOT_REPLACE_GEMINI: ${{ vars.DOT_REPLACE_GEMINI }}
+          REQUEST_PATH: ${{ needs.prepare.outputs.request_path }}
+        run: python scripts/dot_late_final.py --phase publish --request "$REQUEST_PATH" --out "$RUNNER_TEMP/dot-late-final-publication"
+      - uses: actions/upload-artifact@v4
+        if: steps.commit.outputs.receipt == 'true'
+        with:
+          name: expected-publication-receipt
+          path: ${{ runner.temp }}/dot-late-final-publication/site/publication-receipt.json
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.commit.outputs.deploy == 'true'
+        with:
+          path: ${{ runner.temp }}/dot-late-final-publication/site
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dot-late-final-publication-${{ github.sha }}
+          path: ${{ runner.temp }}/dot-late-final-publication/publication-result.json
+          if-no-files-found: warn
+  deploy:
+    needs: [prepare, publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.publish.outputs.deploy == 'true' && needs.publish.outputs.receipt == 'true' && vars.DOT_REPLACE_GEMINI == 'true' && vars.DOT_PUBLISH_ENABLED == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyyaml python-dateutil
+      - name: Require exact still-current final snapshot and deadline-miss audit
+        env:
+          PYTHONPATH: src
+          REQUEST_PATH: ${{ needs.prepare.outputs.request_path }}
+          EXPECTED_COMMIT: ${{ needs.publish.outputs.commit }}
+        run: python scripts/dot_late_final.py --phase deploy-guard --request "$REQUEST_PATH" --request-commit "$GITHUB_SHA" --content-commit "$EXPECTED_COMMIT"
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - uses: actions/download-artifact@v4
+        with:
+          name: expected-publication-receipt
+          path: ${{ runner.temp }}/expected-publication
+      - name: Verify live homepage, final edition, coverage and exact content commit
+        env:
+          EXPECTED_COMMIT: ${{ needs.publish.outputs.commit }}
+          EXPECTED_EDITION: ${{ needs.publish.outputs.edition }}
+        run: |
+          python scripts/publication_receipt.py verify --base https://ai-safety-weekly.github.io/ai-safety-digest/ --edition "$EXPECTED_EDITION" --commit "$EXPECTED_COMMIT" --expected "$RUNNER_TEMP/expected-publication/publication-receipt.json"

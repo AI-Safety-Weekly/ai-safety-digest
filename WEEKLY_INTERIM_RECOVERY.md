@@ -182,3 +182,83 @@ nor changes state.db, the source policy, or ordinary ownership.
 
 This is a workflow path, not a promise that a scheduler created a request
 or an editor reviewed it. Existing same-artifact retry checks are unchanged.
+
+### Reviewed late-final promotion (separate from ordinary ownership)
+
+The ordinary W52-style terminal `failed` record is a historical deadline miss,
+not a permission to restart it. The narrow late-final workflow accepts only the
+latest ordinary edition, still terminal failed with no pending request, after
+its original Sunday 18:00 UTC deadline and before any newer edition claims the
+ordinary fence. Its verified live interim must account for every candidate,
+all required source parts must be complete, and the exact existing production
+validation gates must pass. An interim with any remaining hold is **not** eligible.
+This route cannot recover an older edition after newer publication or enrollment,
+change source coverage, fetch more evidence, reclassify work, or bypass the
+ordinary review contract. It does not change the ordinary owner or deadline.
+
+Before starting, verify all writer/run states, the exact live interim receipt,
+archived source/result lineage and current main. Only the existing coordinator
+may CAS-append one immutable `dot-late-final-requests/<id>.json` file; no other
+file may change in that commit. The schema is:
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "w52-late-final-unique",
+  "mode": "validate",
+  "edition": "2026-W52",
+  "base_commit": "EXACT_CURRENT_MAIN_SHA",
+  "pages_run_id": 1,
+  "pages_artifact_id": 2
+}
+```
+
+The shown artifact IDs are placeholders; use the actual successful design Pages
+run and receipt artifact that produced the current exact interim. First submit
+`mode=validate`. The hosted workflow authenticates the live Pages receipt and
+replays the complete immutable source/late-evidence chain, binds it to the failed
+ordinary source capture, checks unchanged frozen provenance and logical state,
+and runs the identical strict publication validator/build. Inspect the exact
+validation artifact and rendered final homepage, complete edition and coverage,
+not just the green run. Never submit a publication request while any validation,
+publication, source or Pages writer is queued or running. Re-read all state and
+create a separate one-file request of `mode=publish` on the latest current main
+only when the exact interim, data and validation still match. Its workflow
+independently repeats validation; publication requires the existing production
+and legacy-cutover flags and exact main. All production pushes share `weekly-digest` concurrency with the ordinary, late-evidence and design Pages workflows. Read-only PR contract tests use a separate group and cannot publish. The coordinator checks queued/active runs before a request; the hosted runner does not count its own running job as a competing writer, instead enforcing the shared group and exact main fence.
+
+The existing atomic publisher commits final docs/state and an immutable
+`.dot-receipts/<run_id>.json` receipt with `late_final` audit metadata: explicit
+`deadline_miss=true`, original anchor/deadline, exact ordinary-state, interim
+entry, live receipt, request, bundle and results digests. This does not convert
+an on-time failure into an on-time success. The existing final build hides the
+old interim overlay at the same stable URL without destroying its evidence.
+The deployment job checks that the content commit is the immediate child of
+its request commit, the ordinary state is unchanged, all published bytes match
+the committed receipt, and main has not moved; then it verifies the actual
+served homepage, edition and coverage against the exact expected final receipt.
+A synthetic fixture or missing required body-attempt/date/proof is still blocked.
+A successful contract/build/content commit alone is never a live final.
+
+After the content commit, there is no authorization for a new request. Retry
+only the same publish job before deployment if its exact original interim is
+still live and the immediate child commit and full audit match (it reuses the
+content commit rather than advancing state twice). Retry the same deploy job
+only if that content commit is still current and exact deployed verification
+is absent/failed. Treat an enabled gate's unexplained skipped publish/deploy
+as a blocker; a validate-only request's skipped writer is expected. If a newer
+writer or changed HEAD intervenes, stop rather than recreating or replaying old
+state. Independently verify actual final bytes and exact successful deployment
+before counting recovery successful. Leave `.dot/active-edition.json` terminal
+failed as the historical ordinary deadline miss; a verified late-final receipt
+is the separate completion record. All later wakes for that edition check the
+final receipt before editorial recovery and no-op if verified. A pending late
+final commit is a writer fence: reconcile it before another ordinary claim or
+interim update. Once the live final is verified, the next weekly kickoff derives
+its new basis and seen-state from the current committed main as usual. It must
+not use the earlier failed edition's basis or replay the old interim.
+
+The branch/PR tests exercise real local Git commits and immutable hosted-artifact
+fixtures, strict rendering, unchanged state on failed validation, stale/racing
+main/ownership, and idempotent same-commit recovery. Actual hosted publication is
+still a distinct acceptance step; never advertise a live final from the tests.

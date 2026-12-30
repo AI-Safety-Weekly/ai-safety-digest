@@ -120,7 +120,7 @@ def replay_existing(root, sha, receipt, request_hash, out, build):
     return {'status':'already_committed','commit':sha,'deploy':True,'published':False}
 
 
-def publish(root, bundle, results, run_id, out, *, enabled=False, build=site_build, before_push=None, lease_guard=None):
+def publish(root, bundle, results, run_id, out, *, enabled=False, build=site_build, before_push=None, lease_guard=None, late_final=None):
     root,out=Path(root).resolve(),Path(out).resolve()
     if build is site_build:
         build = lambda stage, site: site_build(stage, site, root)
@@ -139,6 +139,8 @@ def publish(root, bundle, results, run_id, out, *, enabled=False, build=site_bui
     previous=read_remote_receipt(root,current,path)
     out.mkdir(parents=True)
     if previous:
+        if previous.get('late_final') != late_final:
+            raise dot.Invalid('late-final recovery audit differs from the committed receipt')
         result=replay_existing(root,current,previous,request_hash,out,build)
         if lease_guard:
             lease_guard()
@@ -162,6 +164,8 @@ def publish(root, bundle, results, run_id, out, *, enabled=False, build=site_bui
              'candidate_count':len(bundle['candidates']),'base_commit':expected,
              'publisher_sha256':dot.bytehash(Path(__file__).read_bytes()),
              'published_files':{k:dot.bytehash(v) for k,v in published.items()}}
+    if late_final is not None:
+        receipt['late_final'] = late_final
     # Build configuration is verified on retries but is not rewritten by publication.
     receipt['published_files']['mkdocs.yml']=dot.bytehash((stage/'mkdocs.yml').read_bytes())
     published[path]=dot.canonical(receipt)+b'\n'
